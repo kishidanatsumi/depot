@@ -5,35 +5,184 @@ import re
 import numpy as np
 from scipy.spatial.transform import Rotation as rot
 
-cam_json='./002_yumeas_camera.json'
+work_json='./002_yumeas_camera.json'
 move_json='./002_yumeas_cameramove.json'
 
-cam_list=""
 
-#[moveid,campos[x,y,z],roll[x,y,z],zoom,focus]
-move_list=[]
-work_list=[]
+def float_to_bytes(in_float):
+    in_float=float(in_float)
+    byte_array = array.array('f', [in_float])
+    return byte_array.tobytes()
 
+def bytes_to_int(inbytes):
+    return int.from_bytes(inbytes, byteorder='little', signed=False)
+
+def int_to_bytes(in_num:int,pad=4):
+    in_num=int(in_num)
+    return int.to_bytes(in_num,byteorder='little', signed=False,length=pad)
+
+def pad(pad_data,width):
+    if width < len(pad_data):
+        print("error")
+    elif width == len(pad_data):
+        return pad_data
+    else:
+        return pad_data+b'\x00'*(width-len(pad_data))
+
+def data_to_vmd(name="NA",bone=[],facial=[],cam=[],light=[],shadow=[],ik=[]):
+
+
+    
+    if (len(cam)>0) or (len(light)>0) or (len(shadow)>0):
+        print("camera motion")
+        name="カメラ·照明"
+        if (len(bone)>0) or (len(facial)>0) or (len(ik)>0):
+            print("wrong")
+            exit()
+    else:
+        print("bone motion")
+    
+    #Header
+    out_data=b'Vocaloid Motion Data 0002\x00\x00\x00\x00\x00'
+    #model name
+    out_data=out_data+pad(name.encode('shift-jis'),20)
+    #bone
+    out_data=out_data+int_to_bytes(len(bone))
+    for i in bone:
+        in_rot=rot.from_euler('zxy',[i[5],i[6],i[7]],degrees=True)
+        x,y,z,w=in_rot.as_quat(scalar_first=True)
+        #name
+        out_data=out_data+pad(i[0].encode('shift-jis'),15)
+        #time
+        out_data=out_data+int_to_bytes(i[1])
+        #move
+        out_data=out_data+float_to_bytes(i[2])+float_to_bytes(i[3])+float_to_bytes(i[4])
+        #rot
+        out_data=out_data+float_to_bytes(x)+float_to_bytes(y)+float_to_bytes(z)+float_to_bytes(w)
+        #Interpolate curve
+        for j in range(8,24):
+            out_data=out_data+int_to_bytes(i[j])
+            
+    #facial
+    out_data=out_data+int_to_bytes(len(facial))
+    for i in facial:
+        out_data=out_data+pad(i[0].encode('shift-jis'),15)+int_to_bytes(i[1])+float_to_bytes(i[2])
+
+    #cam
+    out_data=out_data+int_to_bytes(len(cam))
+    for i in cam:
+        #time
+        out_data=out_data+int_to_bytes(i[0])+float_to_bytes(i[1])
+        #move
+        for j in range(2,5):
+            out_data=out_data+float_to_bytes(i[j])
+        #rotate (rad -x,y,z)
+            out_data=out_data+float_to_bytes(-1*math.radians(i[5]))+float_to_bytes(math.radians(i[6]))+float_to_bytes(math.radians(i[7]))
+        #curve
+        for j in range(8,32):
+            out_data=out_data+int_to_bytes(i[j],1)
+        #fov
+        out_data=out_data+int_to_bytes(i[32],1)
+    
+    #light
+    out_data=out_data+int_to_bytes(len(light))
+    for i in light:
+        out_data=out_data+int_to_bytes(i[0])
+        #rgb
+        for j in range(1,7):
+            out_data=out_data+float_to_bytes(i[j])
+            
+    #shadow
+    out_data=out_data+int_to_bytes(len(shadow))
+    for i in shadow:
+        #time
+        out_data=out_data+int_to_bytes(i[0])
+        #mode
+        out_data=out_data+int_to_bytes(i[1],1)
+        #range
+        out_data=out_data+float_to_bytes((10000-i[2])/100000)
+        
+    #ik
+    out_data=out_data+int_to_bytes(len(ik))
+    for i in ik:
+        #time
+        out_data=out_data+int_to_bytes(i[0])
+        #ap
+        out_data=out_data+int_to_bytes(i[1],1)
+        out_data=out_data+int_to_bytes(len(i[2]))
+        #single ik
+        for j in i[2]:
+            out_data=out_data+pad(j[0].encode('shift-jis'),20)+int_to_bytes(j[1],1)
+        
+    #print_byte(out_data)
+    with open("out.vmd", "wb") as out_file:
+        out_file.write(out_data)
+
+def bezier(frame_in):
+    #[frame,value,curve]
+    if len(curve)>0:
+        pass
+    
+    return frame_list
+
+
+
+
+
+
+#data_to_vmd()
+
+global frame_len
+frame_len=""
+global frame_end
+frame_end=""
+
+
+#[startFrame,objectList,shootingType,cameratype,moveID,easing(curve),moveTrace,moveTransition,flip,movespeed,offsetRotate,clippingList,swayReset,noDissolve,stopFrame] 
+with open(work_json, encoding='utf-8') as infile:
+    work_data = json.load(infile)
+    
+#[moveID,cameraPos,tiltPanRoll,zoom,focus]
 with open(move_json, encoding='utf-8') as infile:
-    data = json.load(infile)
-    for block in data["cameraMoveData"]:
-        pos=[]
-        rot=[]
-        for i in block["cameraPos"]:
-            pos.append([i["x"],i["y"],i["z"]])
-        for i in block["tiltPanRoll"]:
-            rot.append([i["x"],i["y"],i["z"]]) 
-        move_list.append([block["moveID"],pos,rot,block["zoom"],block["focus"]])
-        #print("id:",block["moveID"],"| pos:",len(pos),"| rot:",len(rot),"| zoom:",len(block["zoom"]),"| focus:",len(block["focus"]))
+    move_data = json.load(infile)
+
+
+#[frame,moveid,pos[x,y,z],roll[x,y,z],zoom,focus,objectlist,shootingtype,cameratype,movespeed,curve,offset]
+cam_list=[]
+
+for work_block in work_data["cameraWorkData"]:
+    curve=[]
+    for i in work_block["easing"]["m_Curve"]:
+        curve.append([i["time"],i["value"],i["inSlope"],i["outSlope"]])
+    offset=[work_block["offsetRotate"]["x"],work_block["offsetRotate"]["y"],work_block["offsetRotate"]["z"]]
+    
+    #id是fix的话就是定镜头，只在结尾有
+    if (work_block["moveID"]=="Fix"):
+        if (frame_end != "" ):
+            print("more than one fix")
+        else:
+            frame_end=work_block["startFrame"]
+            
+    else:
+        for move_block in move_data["cameraMoveData"]:
+            if (work_block["moveID"] == move_block["moveID"]):
+                pos=[]
+                rot=[]
+                for i in move_block["cameraPos"]:
+                    pos.append([i["x"],i["y"],i["z"]])
+                for i in move_block["tiltPanRoll"]:
+                    rot.append([i["x"],i["y"],i["z"]])
+
+                cam_list.append([work_block["startFrame"],move_block["moveID"],pos,rot,move_block["zoom"],move_block["focus"],work_block["objectList"],work_block["shootingType"],work_block["cameraType"],work_block["moveSpeed"],curve,offset])
+                #print("frame:",work_block["startFrame"],"| id:",work_block["moveID"],"| pos:",len(pos),"| rot:",len(rot),"| zoom:",len(move_block["zoom"]),"| focus:",len(move_block["focus"]),"| list:",work_block["objectList"],"| shootingType:",work_block["shootingType"],"| cameraType:",work_block["cameraType"],"| moveSpeed:",work_block["moveSpeed"],"| Curve:",len(curve))     
+                break
+            else:
+                continue
         
-with open(cam_json, encoding='utf-8') as infile:
-    data = json.load(infile)
-    for block in data["cameraWorkData"]:
-        curve=[]
-        for i in block["easing"]["m_Curve"]:
-            curve.append([i["time"],i["value"],i["inSlope"],i["outSlope"]])
-        offset=[block["offsetRotate"]["x"],block["offsetRotate"]["y"],block["offsetRotate"]["z"]]
-        work_list.append([block["moveID"],block["objectList"],block["shootingType"],block["cameraType"],block["moveSpeed"],curve,offset])
-        
-        print("id:",block["moveID"],"| list:",block["objectList"],"| shootingType:",block["shootingType"],"| cameraType:",block["cameraType"],"| moveSpeed:",block["moveSpeed"],"| Curve:",len(curve))
-        
+    
+
+#[frame,pos,roll]
+frame_len=cam_list[-1][0]
+print(frame_len)
+print(frame_end)
+
