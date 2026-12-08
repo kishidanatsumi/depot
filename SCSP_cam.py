@@ -1,9 +1,6 @@
-import json
 import os
 import sys
-import re
-import numpy as np
-from scipy.spatial.transform import Rotation as rot
+import array,math,json
 
 work_json='./002_yumeas_camera.json'
 move_json='./002_yumeas_cameramove.json'
@@ -30,17 +27,14 @@ def pad(pad_data,width):
         return pad_data+b'\x00'*(width-len(pad_data))
 
 def data_to_vmd(name="NA",bone=[],facial=[],cam=[],light=[],shadow=[],ik=[]):
-
-
-    
     if (len(cam)>0) or (len(light)>0) or (len(shadow)>0):
-        print("camera motion")
-        name="カメラ·照明"
+        print("Input is camera motion")
+        name='カメラ・照明'
         if (len(bone)>0) or (len(facial)>0) or (len(ik)>0):
-            print("wrong")
+            print("Error:Input data have both bone/cam frame")
             exit()
     else:
-        print("bone motion")
+        print("Input is bone motion")
     
     #Header
     out_data=b'Vocaloid Motion Data 0002\x00\x00\x00\x00\x00'
@@ -186,3 +180,56 @@ frame_len=cam_list[-1][0]
 print(frame_len)
 print(frame_end)
 
+
+cam_data=[]
+for i,cam_block in enumerate(cam_list):
+    time=cam_block[0]
+    #start
+    cam_data.append([
+        cam_block[0],
+        0.0,
+        cam_block[2][0][0],cam_block[2][0][1],cam_block[2][0][2],
+        cam_block[3][0][0],cam_block[3][0][1],cam_block[3][0][2],
+        20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,
+        int(cam_block[4][-1])
+        ])
+    
+    #end
+    if (cam_block[0]==frame_len):
+        end=frame_end-1
+    else:
+        end=cam_list[i+1][0]-1
+        
+    cam_data.append([
+        end,
+        0.0,
+        cam_block[2][-1][0],cam_block[2][-1][1],cam_block[2][-1][2],
+        cam_block[3][-1][0],cam_block[3][-1][1],cam_block[3][-1][2],
+        20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,
+        int(cam_block[4][0])
+        ])
+
+    
+
+#camera:list
+'''
+        [0]时间 int
+        [1]距离 float
+        [2:4]x,y,z 位置 float
+        [5:7],x,y,z 欧拉角旋转 float
+        [8:24]补间曲线 
+        [8:11]"X移动"左下点x/y 右上点x/y int
+        [12:15]"Y移动"左下点x/y 右上点x/y int
+        [16:19]"Z移动"左下点x/y 右上点x/y int
+        [20:23]"旋转"左下点x/y 右上点x/y int
+        [24:27]"距离"左下点x/y 右上点x/y int
+        [28:31]"FOV"左下点x/y 右上点x/y int
+        [32]FOV int
+'''
+
+with open("./test.txt","w", encoding='utf-8') as test_file:
+    for i in cam_data:
+        test_file.write(",".join(map(str,i))+"\n")
+
+        
+data_to_vmd(cam=cam_data)
