@@ -13,10 +13,10 @@ class vmd:
         [2:4]x,y,z 位置 float
         [5:8],x,y,z,w 四元数旋转 float
         [9:24]补间曲线
-        [9:12]"X移动"左下点x/y 右上点x/y float
-        [13:16]"Y移动"左下点x/y 右上点x/y float
-        [17:20]"Z移动"左下点x/y 右上点x/y float
-        [21:24]"旋转"左下点x/y 右上点x/y float
+        [9:12]"X移动"左下点x/y 右上点x/y int
+        [13:16]"Y移动"左下点x/y 右上点x/y int
+        [17:20]"Z移动"左下点x/y 右上点x/y int
+        [21:24]"旋转"左下点x/y 右上点x/y int
         '''
         self.bone=bone
         
@@ -35,12 +35,12 @@ class vmd:
         [2:4]x,y,z 位置 float
         [5:7],x,y,z 欧拉角旋转 float
         [8:24]补间曲线 
-        [8:11]"X移动"左下点x/y 右上点x/y float
-        [12:15]"Y移动"左下点x/y 右上点x/y float
-        [16:19]"Z移动"左下点x/y 右上点x/y float
-        [20:23]"旋转"左下点x/y 右上点x/y float
-        [24:27]"距离"左下点x/y 右上点x/y float
-        [28:31]"FOV"左下点x/y 右上点x/y float
+        [8:11]"X移动"左下点x/y 右上点x/y int
+        [12:15]"Y移动"左下点x/y 右上点x/y int
+        [16:19]"Z移动"左下点x/y 右上点x/y int
+        [20:23]"旋转"左下点x/y 右上点x/y int
+        [24:27]"距离"左下点x/y 右上点x/y int
+        [28:31]"FOV"左下点x/y 右上点x/y int
         [32]FOV int
         '''
         self.cam=cam
@@ -63,8 +63,8 @@ class vmd:
 
         '''
         [0]时间 int
-        [1]模型表示 boolean
-        [2]IK列表 list [IK名称 string,IK启用 boolean]
+        [1]模型表示 bool
+        [2]IK列表 list [IK名称 string,IK启用 bool]
         '''
         self.ik=ik
         
