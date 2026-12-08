@@ -440,6 +440,15 @@ def txt_to_data(in_txt):
     return(model_name,bone_data,facial_data,cam_data,light_data,shadow_data)
 
 def data_to_vmd(name="NA",bone=[],facial=[],cam=[],light=[],shadow=[],ik=[]):
+    if (len(cam)>0) or (len(light)>0) or (len(shadow)>0):
+        print("Input is camera motion")
+        name='カメラ・照明'
+        if (len(bone)>0) or (len(facial)>0) or (len(ik)>0):
+            print("Error:Input data have both bone/cam frame")
+            exit()
+    else:
+        print("Input is bone motion")
+        
     #Header
     out_data=b'Vocaloid Motion Data 0002\x00\x00\x00\x00\x00'
     #model name
