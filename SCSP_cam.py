@@ -6,27 +6,29 @@ work_json='./002_yumeas_camera.json'
 move_json='./002_yumeas_cameramove.json'
 
 
-def float_to_bytes(in_float):
-    in_float=float(in_float)
-    byte_array = array.array('f', [in_float])
-    return byte_array.tobytes()
 
-def bytes_to_int(inbytes):
-    return int.from_bytes(inbytes, byteorder='little', signed=False)
-
-def int_to_bytes(in_num:int,pad=4):
-    in_num=int(in_num)
-    return int.to_bytes(in_num,byteorder='little', signed=False,length=pad)
-
-def pad(pad_data,width):
-    if width < len(pad_data):
-        print("error")
-    elif width == len(pad_data):
-        return pad_data
-    else:
-        return pad_data+b'\x00'*(width-len(pad_data))
 
 def data_to_vmd(name="NA",bone=[],facial=[],cam=[],light=[],shadow=[],ik=[]):
+    def float_to_bytes(in_float):
+        in_float=float(in_float)
+        byte_array = array.array('f', [in_float])
+        return byte_array.tobytes()
+
+    def bytes_to_int(inbytes):
+        return int.from_bytes(inbytes, byteorder='little', signed=False)
+
+    def int_to_bytes(in_num:int,pad=4):
+        in_num=int(in_num)
+        return int.to_bytes(in_num,byteorder='little', signed=False,length=pad)
+
+    def pad(pad_data,width):
+        if width < len(pad_data):
+            print("error")
+        elif width == len(pad_data):
+            return pad_data
+        else:
+            return pad_data+b'\x00'*(width-len(pad_data))
+        
     if (len(cam)>0) or (len(light)>0) or (len(shadow)>0):
         print("Input is camera motion")
         name='カメラ・照明'
@@ -123,13 +125,12 @@ def bezier(frame_in):
 
 
 
-
 #data_to_vmd()
 
-global frame_len
-frame_len=""
-global frame_end
-frame_end=""
+global cam_len
+cam_len=""
+global cam_end
+cam_end=""
 
 
 #[startFrame,objectList,shootingType,cameratype,moveID,easing(curve),moveTrace,moveTransition,flip,movespeed,offsetRotate,clippingList,swayReset,noDissolve,stopFrame] 
@@ -152,10 +153,10 @@ for work_block in work_data["cameraWorkData"]:
     
     #id是fix的话就是定镜头，只在结尾有
     if (work_block["moveID"]=="Fix"):
-        if (frame_end != "" ):
+        if (cam_end != "" ):
             print("more than one fix")
         else:
-            frame_end=work_block["startFrame"]
+            cam_end=work_block["startFrame"]
             
     else:
         for move_block in move_data["cameraMoveData"]:
@@ -163,7 +164,7 @@ for work_block in work_data["cameraWorkData"]:
                 pos=[]
                 rot=[]
                 for i in move_block["cameraPos"]:
-                    pos.append([i["x"],i["y"],i["z"]])
+                    pos.append([10*i["x"],10*i["y"],10*i["z"]])
                 for i in move_block["tiltPanRoll"]:
                     rot.append([i["x"],i["y"],i["z"]])
 
@@ -176,39 +177,68 @@ for work_block in work_data["cameraWorkData"]:
     
 
 #[frame,pos,roll]
-frame_len=cam_list[-1][0]
-print(frame_len)
-print(frame_end)
+cam_len=cam_list[-1][0]
+print(cam_len)
+print(cam_end)
 
 
 cam_data=[]
 for i,cam_block in enumerate(cam_list):
     time=cam_block[0]
-    #start
-    cam_data.append([
-        cam_block[0],
-        0.0,
-        cam_block[2][0][0],cam_block[2][0][1],cam_block[2][0][2],
-        cam_block[3][0][0],cam_block[3][0][1],cam_block[3][0][2],
-        20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,
-        int(cam_block[4][-1])
-        ])
+    #假设线性插值且镜头必定经过这些点
     
-    #end
-    if (cam_block[0]==frame_len):
-        end=frame_end-1
-    else:
-        end=cam_list[i+1][0]-1
-        
-    cam_data.append([
-        end,
-        0.0,
-        cam_block[2][-1][0],cam_block[2][-1][1],cam_block[2][-1][2],
-        cam_block[3][-1][0],cam_block[3][-1][1],cam_block[3][-1][2],
-        20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,
-        int(cam_block[4][0])
-        ])
+    start_frame=cam_block[0]
 
+    if (cam_block[0]==cam_len):
+        end_frame=cam_end-1
+    else:
+        end_frame=cam_list[i+1][0]-1
+    
+
+    frame_num=len(cam_block[2])
+    if ( frame_num == 1 ):
+        #start
+        cam_data.append([
+            cam_block[0],
+            0.0,
+            cam_block[2][0][0],cam_block[2][0][1],cam_block[2][0][2],
+            cam_block[3][0][0],cam_block[3][0][1],cam_block[3][0][2],
+            20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,
+            int(cam_block[4][-1])
+            ])
+
+        #end
+        cam_data.append([
+            end_frame,
+            0.0,
+            cam_block[2][-1][0],cam_block[2][-1][1],cam_block[2][-1][2],
+            cam_block[3][-1][0],cam_block[3][-1][1],cam_block[3][-1][2],
+            20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,
+            int(cam_block[4][0])
+            ])
+    else:
+        #delta=(end_frame-start_frame)/(frame_num-1)
+        delta=2        
+        for j in range(0,frame_num-1):
+            cam_data.append([
+                int(cam_block[0])+int(j*delta),
+                0.0,
+                cam_block[2][j][0],cam_block[2][j][1],cam_block[2][j][2],
+                cam_block[3][j][0],cam_block[3][j][1],cam_block[3][j][2],
+                20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,
+                int(cam_block[4][j])
+                ])
+
+        
+        #end
+        cam_data.append([
+            end_frame,
+            0.0,
+            cam_block[2][-1][0],cam_block[2][-1][1],cam_block[2][-1][2],
+            cam_block[3][-1][0],cam_block[3][-1][1],cam_block[3][-1][2],
+            20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,20,107,
+            int(cam_block[4][0])
+            ])
     
 
 #camera:list
