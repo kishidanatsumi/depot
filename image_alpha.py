@@ -1,5 +1,5 @@
-#用于处理含有透明通道的贴图
-import os,cv2
+#处理含透明通道的贴图
+import sys,os,cv2
 input_file=sys.argv[1]
 root,ext = os.path.splitext(input_file)
 if ext==".png":
